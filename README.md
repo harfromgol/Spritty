@@ -29,6 +29,9 @@ Preisdaten kommen von [Tankerkönig](https://creativecommons.tankerkoenig.de).
   Countdown.
 - **Einstellungen** – Tankerkönig-API-Schlüssel, Suchradius (1–25 km),
   Erscheinungsbild (Hell/Dunkel/System) und „App bei Anmeldung starten“.
+- **Logging** – jede Abfrage an Tankerkönig wird mit Request und Response
+  gespeichert und in den Einstellungen angezeigt (neueste zuerst). Wie viele
+  Einträge aufbewahrt werden (1–100), ist einstellbar; alle lassen sich löschen.
 
 ## Voraussetzungen
 
@@ -63,6 +66,9 @@ deshalb nicht eingecheckt. Nach dem Hinzufügen neuer Quelldateien einfach
 
 - Der API-Schlüssel und deine Auswahl werden ausschließlich lokal gespeichert
   (`UserDefaults` im Sandbox-Container der App).
+- Das Logging speichert jede Abfrage ebenfalls nur lokal im Sandbox-Container,
+  allerdings **im Klartext einschließlich API-Schlüssel und Standort**. Gib
+  Einträge deshalb nicht ungeprüft weiter.
 - Dein Standort wird nur für die Umkreissuche verwendet und nur dann abgefragt,
   wenn du „Tankstelle wählen“ anklickst.
 - Es gibt keine Konten, keine Analyse und keine Anfragen an andere Server als
@@ -75,7 +81,7 @@ Sources/
   App/          Einstieg (SprittyApp), Erscheinungsbild
   Models/       Tankstelle, Spritsorte, angepinnte Auswahl
   Services/     Tankerkönig-API, Standortermittlung
-  Persistence/  UserDefaults-Speicher (Schlüssel, Auswahl, Preis-Cache)
+  Persistence/  UserDefaults-Speicher (Schlüssel, Auswahl, Preis-Cache), Request-Log
   Views/        Menüleisten-Popover, Tankstellenauswahl, Einstellungen
 Resources/      Info.plist, Entitlements, Asset-Katalog mit App-Icon
 Scripts/        Generator für das App-Icon

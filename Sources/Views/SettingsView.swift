@@ -57,6 +57,8 @@ struct SettingsView: View {
             FuelPricesSettingsSection()
         case .about:
             AboutSettingsSection()
+        case .logging:
+            LoggingSettingsSection()
         }
     }
 
@@ -255,6 +257,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
     case about
     case general
     case fuelPrices
+    case logging
 
     var id: String { rawValue }
 
@@ -263,6 +266,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
         case .general: return "Allgemein"
         case .fuelPrices: return "Tankerkönig"
         case .about: return "Info"
+        case .logging: return "Logging"
         }
     }
 
@@ -271,6 +275,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
         case .general: return "gearshape"
         case .fuelPrices: return "fuelpump.circle"
         case .about: return "info.circle"
+        case .logging: return "doc.text.magnifyingglass"
         }
     }
 }

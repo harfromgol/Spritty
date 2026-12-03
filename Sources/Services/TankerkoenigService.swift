@@ -77,7 +77,7 @@ enum TankerkoenigService {
             URLQueryItem(name: "apikey", value: apiKey)
         ]
 
-        let (data, _) = try await URLSession.shared.data(from: components.url!)
+        let data = try await fetch(components.url!)
         let decoded = try JSONDecoder().decode(TankerkoenigListResponse.self, from: data)
 
         guard decoded.ok else {
@@ -103,7 +103,7 @@ enum TankerkoenigService {
                 URLQueryItem(name: "apikey", value: apiKey)
             ]
 
-            let (data, _) = try await URLSession.shared.data(from: components.url!)
+            let data = try await fetch(components.url!)
             let decoded = try JSONDecoder().decode(TankerkoenigPricesResponse.self, from: data)
 
             guard decoded.ok else {
@@ -112,6 +112,31 @@ enum TankerkoenigService {
             result.merge(decoded.prices ?? [:]) { _, new in new }
         }
         return result
+    }
+
+    /// Einziger Weg ins Netz: protokolliert jeden Aufruf mit der Rohantwort –
+    /// bewusst vor dem Dekodieren, damit auch abgelehnte oder nicht lesbare
+    /// Antworten im Log stehen. Netzwerkfehler werden protokolliert und
+    /// unverändert weitergeworfen.
+    private static func fetch(_ url: URL) async throws -> Data {
+        let date = Date()
+        do {
+            let (data, response) = try await URLSession.shared.data(from: url)
+            await RequestLog.shared.append(RequestLogEntry(
+                date: date,
+                requestURL: url.absoluteString,
+                statusCode: (response as? HTTPURLResponse)?.statusCode,
+                responseBody: String(decoding: data, as: UTF8.self)
+            ))
+            return data
+        } catch {
+            await RequestLog.shared.append(RequestLogEntry(
+                date: date,
+                requestURL: url.absoluteString,
+                errorMessage: error.localizedDescription
+            ))
+            throw error
+        }
     }
 }
 

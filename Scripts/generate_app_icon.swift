@@ -18,16 +18,21 @@ let variants: [(name: String, colors: [NSColor])] = [
     ])
 ]
 
-/// Zeichnet das Icon auf einer 1024×1024-Fläche, skaliert auf `px` Pixel.
-func render(px: Int, colors: [NSColor]) -> Data {
+/// Leere Bitmap mit `px`×`px` Pixeln, in die `draw` zeichnet.
+func bitmap(px: Int, draw: (CGContext) -> Void) -> NSBitmapImageRep {
     let rep = NSBitmapImageRep(
         bitmapDataPlanes: nil, pixelsWide: px, pixelsHigh: px,
         bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
         colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
     NSGraphicsContext.saveGraphicsState()
     NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
-    let ctx = NSGraphicsContext.current!.cgContext
-    ctx.scaleBy(x: CGFloat(px) / 1024, y: CGFloat(px) / 1024)
+    draw(NSGraphicsContext.current!.cgContext)
+    NSGraphicsContext.restoreGraphicsState()
+    return rep
+}
+
+/// Zeichnet das Icon in Originalgröße (1024×1024 Pixel).
+func drawIcon(_ ctx: CGContext, colors: [NSColor]) {
 
     // macOS-Raster: 824 pt große Fläche mit 100 pt Rand für den Schatten.
     let body = CGRect(x: 100, y: 100, width: 824, height: 824)
@@ -68,9 +73,16 @@ func render(px: Int, colors: [NSColor]) -> Data {
         tinted.draw(in: target)
         ctx.restoreGState()
     }
+}
 
-    NSGraphicsContext.restoreGraphicsState()
-    return rep.representation(using: .png, properties: [:])!
+/// Verkleinert das Original auf `px` Pixel. Bewusst nicht jede Größe neu
+/// zeichnen: AppKit verwendet dabei eine zuvor klein gerasterte Fassung des
+/// SF Symbols weiter, die Zapfsäule wird dann in den größeren Stufen pixelig.
+func scaled(_ master: CGImage, px: Int) -> Data {
+    bitmap(px: px) { ctx in
+        ctx.interpolationQuality = .high
+        ctx.draw(master, in: CGRect(x: 0, y: 0, width: px, height: px))
+    }.representation(using: .png, properties: [:])!
 }
 
 let sizes: [(pt: Int, scale: Int)] = [
@@ -80,10 +92,11 @@ let sizes: [(pt: Int, scale: Int)] = [
 for variant in variants {
     let outDir = "\(assetCatalog)/\(variant.name).appiconset"
     try! FileManager.default.createDirectory(atPath: outDir, withIntermediateDirectories: true)
+    let master = bitmap(px: 1024) { drawIcon($0, colors: variant.colors) }.cgImage!
     var images: [[String: String]] = []
     for (pt, scale) in sizes {
         let name = "icon_\(pt)x\(pt)\(scale == 2 ? "@2x" : "").png"
-        try! render(px: pt * scale, colors: variant.colors)
+        try! scaled(master, px: pt * scale)
             .write(to: URL(fileURLWithPath: "\(outDir)/\(name)"))
         images.append(["filename": name, "idiom": "mac", "scale": "\(scale)x", "size": "\(pt)x\(pt)"])
     }

@@ -19,13 +19,20 @@ struct PinnedFuelPricesMenuBarLabel: View {
 
     var body: some View {
         Group {
-            if let topPriceText, let combined = Self.combinedImage(price: topPriceText) {
+            if let labelText, let combined = Self.combinedImage(text: labelText) {
                 Image(nsImage: combined)
             } else {
                 Image(systemName: "fuelpump.fill")
             }
         }
         .accessibilityLabel("Spritpreise")
+    }
+
+    /// Der Testbau kann neben der produktiven App laufen und trägt deshalb
+    /// zusätzlich „Debug“ in der Menüleiste.
+    private var labelText: String? {
+        let parts = [topPriceText, AppVariant.isTestContainer ? "Debug" : nil].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     /// Rendert Icon und Preis vorab zu EINEM Bild, statt sie SwiftUI als
@@ -38,10 +45,10 @@ struct PinnedFuelPricesMenuBarLabel: View {
     /// übernimmt AppKit nur noch dessen (immer korrekte) Zentrierung als
     /// Ganzes.
     @MainActor
-    private static func combinedImage(price: String) -> NSImage? {
+    private static func combinedImage(text: String) -> NSImage? {
         let content = HStack(spacing: 4) {
             Image(systemName: "fuelpump.fill")
-            Text(price)
+            Text(text)
         }
         .font(.system(size: 13))
         .foregroundStyle(.black)

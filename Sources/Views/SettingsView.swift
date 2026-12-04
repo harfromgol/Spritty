@@ -39,6 +39,7 @@ struct SettingsView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .navigationTitle("Einstellungen")
+            .navigationSubtitle(AppVariant.windowSubtitle)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Fertig") { finish() }
@@ -314,7 +315,7 @@ private struct AboutSettingsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Spritty")
+            Text(AppVariant.appName)
                 .font(.headline)
             Text("Version \(version)")
                 .font(.callout)

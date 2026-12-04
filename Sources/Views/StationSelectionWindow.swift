@@ -31,6 +31,7 @@ struct StationSelectionWindow: View {
             }
         }
         .frame(minWidth: 420, minHeight: 400)
+        .navigationSubtitle(AppVariant.windowSubtitle)
         // Die eigentliche Umkreissuche löst der Button „Tankstelle wählen"
         // im Popover aus (immer, ohne Abklingzeit – siehe
         // `PinnedFuelPricesMenuView`); dieses Fenster zeigt nur das

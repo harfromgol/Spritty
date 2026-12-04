@@ -23,16 +23,31 @@ targets:
     settings:
       base:
         PRODUCT_NAME: Spritty
-        PRODUCT_BUNDLE_IDENTIFIER: de.gerdklaus.Spritty
         ENABLE_HARDENED_RUNTIME: YES
         ENABLE_APP_SANDBOX: YES
         CODE_SIGN_STYLE: Automatic
-        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+      # Debug und Release bekommen eigene Bundle-IDs. Da die App sandboxed
+      # ist, hängt der Container-Pfad daran – und damit alles, was darin
+      # liegt: UserDefaults (API-Schlüssel, angepinnte Tankstellen,
+      # Einstellungen), Request-Log und die erteilten Systemberechtigungen.
+      #
+      # PRODUCT_NAME bleibt in beiden Konfigurationen gleich, damit die
+      # Build-Pfade stabil bleiben; unterschieden wird über
+      # CFBundleName/CFBundleDisplayName und das App-Icon.
+      configs:
+        Debug:
+          PRODUCT_BUNDLE_IDENTIFIER: de.gerdklaus.Spritty.debug
+          APP_DISPLAY_NAME: Spritty Debug
+          ASSETCATALOG_COMPILER_APPICON_NAME: AppIconDebug
+        Release:
+          PRODUCT_BUNDLE_IDENTIFIER: de.gerdklaus.Spritty
+          APP_DISPLAY_NAME: Spritty
+          ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     info:
       path: Resources/Info.plist
       properties:
-        CFBundleDisplayName: Spritty
-        CFBundleName: Spritty
+        CFBundleDisplayName: "$(APP_DISPLAY_NAME)"
+        CFBundleName: "$(APP_DISPLAY_NAME)"
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         NSPrincipalClass: NSApplication

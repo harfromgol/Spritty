@@ -54,6 +54,26 @@ Das Xcode-Projekt (`Spritty.xcodeproj`) wird aus `project.yml` erzeugt und ist
 deshalb nicht eingecheckt. Nach dem Hinzufügen neuer Quelldateien einfach
 `xcodegen generate` erneut ausführen.
 
+### Getrennte Datenbestände
+
+Debug- und Release-Build tragen unterschiedliche Bundle-IDs. Da die App
+sandboxed ist, hängt der gesamte Container daran – Einstellungen, API-Schlüssel,
+angepinnte Tankstellen, Logging und erteilte Berechtigungen sind damit getrennt,
+und beide Ausgaben lassen sich gleichzeitig betreiben:
+
+| | Bundle-ID | Daten |
+|---|---|---|
+| Release | `de.gerdklaus.Spritty` | `~/Library/Containers/de.gerdklaus.Spritty/` |
+| Debug | `de.gerdklaus.Spritty.debug` | `~/Library/Containers/de.gerdklaus.Spritty.debug/` |
+
+Der Testbau ist am blaugrauen Icon, am Namen „Spritty Debug“, am Zusatz „Debug“
+in der Menüleiste und am Untertitel „Testdaten“ der Fenster zu erkennen. Er
+startet leer; API-Schlüssel und Tankstellen werden dort eigens eingerichtet.
+Nutzen beide denselben Schlüssel, zählen ihre Abfragen bei Tankerkönig zusammen.
+
+Beide Prozesse heißen `Spritty`; zum gezielten Beenden am Pfad unterscheiden
+(`pkill -f "Debug/Spritty.app"`).
+
 ## Erste Schritte
 
 1. Zapfsäulen-Symbol in der Menüleiste anklicken und über das Zahnrad die
@@ -85,11 +105,12 @@ Sources/
   Services/     Tankerkönig-API, Standortermittlung
   Persistence/  UserDefaults-Speicher (Schlüssel, Auswahl, Preis-Cache), Request-Log
   Views/        Menüleisten-Popover, Tankstellenauswahl, Einstellungen
-Resources/      Info.plist, Entitlements, Asset-Katalog mit App-Icon
+Resources/      Info.plist, Entitlements, Asset-Katalog mit App-Icons
 Scripts/        Generator für das App-Icon
 ```
 
-Das App-Icon wird mit `swift Scripts/generate_app_icon.swift` erzeugt.
+Die App-Icons (Release und Debug) werden mit
+`swift Scripts/generate_app_icon.swift` erzeugt.
 
 ## Lizenz
 

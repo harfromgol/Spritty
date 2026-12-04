@@ -13,6 +13,10 @@ struct SprittyApp: App {
     /// abgeschlossen ist.
     @State private var appearanceSettings = AppearanceSettings()
 
+    init() {
+        NotificationService.configure()
+    }
+
     var body: some Scene {
         MenuBarExtra {
             PinnedFuelPricesMenuView()

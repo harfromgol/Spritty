@@ -70,11 +70,16 @@ struct SettingsView: View {
     }
 }
 
-/// Sektion „Allgemein": Erscheinungsbild und Start bei der Anmeldung.
+/// Sektion „Allgemein": Erscheinungsbild, Start bei der Anmeldung und
+/// Mitteilungen.
 private struct GeneralSettingsSection: View {
     @Environment(AppearanceSettings.self) private var appearance
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var launchError: String?
+    @State private var notificationsOn = NotificationsEnabledStore.get()
+    /// In macOS verweigert oder nachträglich entzogen.
+    @State private var notificationsDenied = false
+    @State private var notificationError: String?
 
     var body: some View {
         @Bindable var appearance = appearance
@@ -114,8 +119,79 @@ private struct GeneralSettingsSection: View {
                     .foregroundStyle(.red)
                     .fixedSize(horizontal: false, vertical: true)
             }
+
+            Divider()
+                .padding(.vertical, 4)
+
+            Text("Mitteilungen")
+                .font(.headline)
+            Text("Zeigt nach jeder Abfrage bei Tankerkönig eine Mitteilung an.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Toggle("Mitteilungen", isOn: notificationBinding)
+                .toggleStyle(.switch)
+
+            if notificationsDenied {
+                Text("macOS erlaubt Spritty derzeit keine Mitteilungen.")
+                    .font(.caption)
+                    .foregroundStyle(.red)
+                Button("Systemeinstellungen öffnen", action: openNotificationSettings)
+            }
+
+            if let notificationError {
+                Text(notificationError)
+                    .font(.caption)
+                    .foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .onAppear { launchAtLogin = SMAppService.mainApp.status == .enabled }
+        .task { notificationsDenied = await NotificationService.isAuthorizationDenied() }
+        // Rückkehr aus den Systemeinstellungen: Zustand neu lesen.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            Task { notificationsDenied = await NotificationService.isAuthorizationDenied() }
+        }
+    }
+
+    /// Eingeschaltet wird nur mit Erlaubnis von macOS, sonst springt der
+    /// Schalter zurück.
+    private var notificationBinding: Binding<Bool> {
+        Binding(
+            get: { notificationsOn },
+            set: { isOn in
+                notificationsOn = isOn
+                notificationError = nil
+                guard isOn else {
+                    NotificationsEnabledStore.set(false)
+                    return
+                }
+                Task { await enableNotifications() }
+            }
+        )
+    }
+
+    private func enableNotifications() async {
+        var granted = false
+        do {
+            granted = try await NotificationService.requestAuthorization()
+        } catch {
+            notificationError = "Mitteilungen konnten nicht aktiviert werden: \(error.localizedDescription)"
+        }
+        notificationsDenied = await NotificationService.isAuthorizationDenied()
+        // Inzwischen wieder ausgeschaltet? Dann bleibt es dabei.
+        guard notificationsOn else { return }
+        notificationsOn = granted
+        NotificationsEnabledStore.set(granted)
+    }
+
+    private func openNotificationSettings() {
+        let address = "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id="
+            + (Bundle.main.bundleIdentifier ?? "")
+        if let url = URL(string: address) {
+            NSWorkspace.shared.open(url)
+        }
     }
 
     /// Schaltet den Anmeldeobjekt-Eintrag über `SMAppService` – der

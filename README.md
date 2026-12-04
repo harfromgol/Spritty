@@ -29,6 +29,8 @@ Preisdaten kommen von [Tankerkönig](https://creativecommons.tankerkoenig.de).
   Countdown.
 - **Einstellungen** – Tankerkönig-API-Schlüssel, Suchradius (1–25 km),
   Erscheinungsbild (Hell/Dunkel/System) und „App bei Anmeldung starten“.
+- **Mitteilungen** – auf Wunsch meldet macOS jede Abfrage an Tankerkönig
+  (unter Einstellungen › Allgemein, standardmäßig aus).
 - **Logging** – jede Abfrage an Tankerkönig wird mit Request und Response
   gespeichert und in den Einstellungen angezeigt (neueste zuerst). Wie viele
   Einträge aufbewahrt werden (1–100), ist einstellbar; alle lassen sich löschen.

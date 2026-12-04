@@ -17,6 +17,20 @@ enum TankerkoenigKeyStore {
     }
 }
 
+/// Speichert, ob nach jeder Tankerkönig-Abfrage eine Mitteilung erscheinen
+/// soll; ohne gespeicherten Wert aus.
+enum NotificationsEnabledStore {
+    private static let defaultsKey = "queryNotificationsEnabled"
+
+    static func get() -> Bool {
+        UserDefaults.standard.bool(forKey: defaultsKey)
+    }
+
+    static func set(_ isEnabled: Bool) {
+        UserDefaults.standard.set(isEnabled, forKey: defaultsKey)
+    }
+}
+
 /// Speichert den gewählten Suchradius (km) der Umkreissuche.
 enum FuelSearchRadiusStore {
     private static let defaultsKey = "fuelPricesSearchRadiusKm"

@@ -114,7 +114,8 @@ enum TankerkoenigService {
         return result
     }
 
-    /// Einziger Weg ins Netz: protokolliert jeden Aufruf mit der Rohantwort –
+    /// Einziger Weg ins Netz: meldet jeden Aufruf per Mitteilung (falls
+    /// eingeschaltet) und protokolliert ihn mit der Rohantwort – letzteres
     /// bewusst vor dem Dekodieren, damit auch abgelehnte oder nicht lesbare
     /// Antworten im Log stehen. Netzwerkfehler werden protokolliert und
     /// unverändert weitergeworfen.
@@ -128,6 +129,7 @@ enum TankerkoenigService {
                 statusCode: (response as? HTTPURLResponse)?.statusCode,
                 responseBody: String(decoding: data, as: UTF8.self)
             ))
+            await NotificationService.notifyQuery(url: url, failed: false)
             return data
         } catch {
             await RequestLog.shared.append(RequestLogEntry(
@@ -135,6 +137,7 @@ enum TankerkoenigService {
                 requestURL: url.absoluteString,
                 errorMessage: error.localizedDescription
             ))
+            await NotificationService.notifyQuery(url: url, failed: true)
             throw error
         }
     }

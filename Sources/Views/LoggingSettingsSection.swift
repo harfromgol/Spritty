@@ -10,6 +10,20 @@ struct LoggingSettingsSection: View {
     @State private var countText = String(RequestLog.shared.maxEntries)
     @FocusState private var countFocused: Bool
 
+    private var trimmedCountText: String {
+        countText.trimmingCharacters(in: .whitespaces)
+    }
+
+    /// Die Eingabe als Zahl – `nil`, wenn sie keine erlaubte Anzahl ist.
+    private var enteredCount: Int? {
+        Int(trimmedCountText).flatMap { RequestLog.entryRange.contains($0) ? $0 : nil }
+    }
+
+    /// Ein leeres Feld gilt (wie beim API-Schlüssel) noch nicht als Fehler.
+    private var isCountInvalid: Bool {
+        !trimmedCountText.isEmpty && enteredCount == nil
+    }
+
     var body: some View {
         @Bindable var log = log
         VStack(alignment: .leading, spacing: 10) {
@@ -26,12 +40,29 @@ struct LoggingSettingsSection: View {
                 // (oder Tippen) würde sonst unterwegs schon Einträge löschen.
                 TextField("Anzahl", text: $countText)
                     .labelsHidden()
+                    .textFieldStyle(.plain)
                     .multilineTextAlignment(.trailing)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
                     .frame(width: 56)
+                    .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: 6))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 6)
+                            .strokeBorder(isCountInvalid ? Color.red : Color.secondary.opacity(0.35),
+                                          lineWidth: 1.5)
+                    )
                     .focused($countFocused)
-                    .onSubmit(commitCount)
+                    // Eine fehlerhafte Eingabe bleibt nach der Eingabetaste
+                    // zum Korrigieren stehen.
+                    .onSubmit {
+                        commitCount()
+                        if !isCountInvalid { showCurrentCount() }
+                    }
                     .onChange(of: countFocused) { _, focused in
-                        if !focused { commitCount() }
+                        if !focused {
+                            commitCount()
+                            showCurrentCount()
+                        }
                     }
                 Stepper("Anzahl", value: $log.maxEntries, in: RequestLog.entryRange)
                     .labelsHidden()
@@ -48,6 +79,12 @@ struct LoggingSettingsSection: View {
                 } message: {
                     Text("Alle gespeicherten Abfragen werden unwiderruflich entfernt.")
                 }
+            }
+
+            if isCountInvalid {
+                Text("Bitte eine Zahl von 1 bis 100 eingeben.")
+                    .font(.caption)
+                    .foregroundStyle(.red)
             }
 
             Divider()
@@ -78,18 +115,21 @@ struct LoggingSettingsSection: View {
         .sheet(item: $shownEntry) { entry in
             RequestLogDetailView(entry: entry)
         }
-        .onChange(of: log.maxEntries) { _, count in countText = String(count) }
+        .onChange(of: log.maxEntries) { showCurrentCount() }
         // „Fertig“ oder ein Abschnittswechsel nimmt dem Feld nicht unbedingt
         // vorher den Fokus.
         .onDisappear(perform: commitCount)
     }
 
-    /// Übernimmt die Eingabe und zeigt danach den tatsächlich geltenden, auf
-    /// 1–100 begrenzten Wert; Unlesbares wird verworfen.
+    /// Übernimmt nur eine erlaubte Eingabe. Alles andere ändert nichts – ein
+    /// Begrenzen von „0“ auf 1 würde fast alle Einträge löschen.
     private func commitCount() {
-        if let count = Int(countText.trimmingCharacters(in: .whitespaces)) {
-            log.maxEntries = count
+        if let enteredCount {
+            log.maxEntries = enteredCount
         }
+    }
+
+    private func showCurrentCount() {
         countText = String(log.maxEntries)
     }
 }
